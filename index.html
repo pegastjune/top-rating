@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дашборд Рейтингов Учеников</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chart.js Datalabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    
+    <style>
+        /* * ========================================
+         * СТИЛИ "ГОЛОГРАФИЯ / СТЕКЛОМОРФИЗМ"
+         * ========================================
+        */
+
+        /* 1. Шрифты */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        body, input, button, select {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* 2. Анимированный голографический фон */
+        @keyframes holographic-gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .holographic-bg {
+            background: linear-gradient(-45deg, #f0e6ff, #d1e3ff, #ffe6f0, #d6fff6);
+            background-size: 400% 400%;
+            animation: holographic-gradient 15s ease infinite;
+        }
+
+        /* 3. Контейнеры "Стекло" */
+        .glass-container {
+            background-color: rgba(255, 255, 255, 0.6); /* Полупрозрачный белый */
+            backdrop-filter: blur(10px); /* Размытие фона */
+            -webkit-backdrop-filter: blur(10px); /* Для Safari */
+            border-radius: 1rem; /* rounded-xl */
+            padding: 1.5rem; /* p-6, чуть меньше для мобильных */
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+        
+        @media (min-width: 768px) {
+             .glass-container {
+                padding: 2rem; /* p-8 на десктопах */
+             }
+        }
+
+
+        /* 4. Стили для ТОП-5 и ТОП-3 списков */
+        .top5-item, .group-item {
+            display: flex;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.7); /* Более плотный белый */
+            border-radius: 1rem; /* rounded-xl */
+            padding: 1rem; /* p-4 */
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .top5-item:hover, .group-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 5. "Номерные знаки" (яркие акценты) */
+        .top5-number, .group-number {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 700; /* font-bold */
+            color: white;
+            width: 3rem; /* w-12 */
+            height: 3rem; /* h-12 */
+            border-radius: 0.75rem; /* rounded-xl */
+            margin-right: 1rem; /* mr-4 */
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* 6. Инфо-блоки (Имя + Баллы) */
+        .top5-info {
+            flex-grow: 1;
+            min-width: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .group-info {
+            flex-grow: 1;
+            min-width: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .group-details {
+             flex-grow: 1;
+             min-width: 0;
+        }
+
+        /* 7. Имена (темный текст) */
+        .top5-name, .group-name {
+            font-size: 1rem; /* Уменьшили шрифт (был 1.125rem) */
+            font-weight: 600; /* font-semibold */
+            color: #1e293b; /* slate-800 */
+            white-space: normal;  /* РАЗРЕШАЕМ ПЕРЕНОС СТРОК */
+            overflow: visible; /* Убираем ... */
+            text-overflow: clip; /* Убираем ... */
+            display: block;
+            line-height: 1.4; /* Чуть увеличили межстрочный интервал */
+        }
+        
+        .group-subtitle {
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 400; /* font-normal */
+            color: #475569; /* slate-600 */
+            white-space: normal; /* РАЗРЕШАЕМ ПЕРЕНОС СТРОК */
+            overflow: visible;
+            text-overflow: clip;
+            display: block;
+            line-height: 1.3;
+        }
+        
+        /* 8. Баллы (темно-серый текст) */
+        .top5-score, .group-score {
+            font-size: 1rem; /* text-base */
+            font-weight: 500; /* font-medium */
+            color: #334155; /* slate-700 */
+            flex-shrink: 0;
+            padding-top: 0.125rem;
+        }
+        
+        /* 9. Медальки */
+        .top5-medal, .group-medal {
+            margin-left: 0.25rem;
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+
+        /* 10. Цвета для ТОП-5 Учеников */
+        .top5-item-1 .top5-number { background-color: #ef4444; } /* red-500 */
+        .top5-item-2 .top5-number { background-color: #f97316; } /* orange-500 */
+        .top5-item-3 .top5-number { background-color: #eab308; } /* yellow-500 */
+        .top5-item-4 .top5-number { background-color: #22c55e; } /* green-500 */
+        .top5-item-5 .top5-number { background-color: #3b82f6; } /* blue-500 */
+
+        /* 11. Цвета для ТОП-3 Групп */
+        .group-item-1 .group-number { background-color: #8b5cf6; } /* purple-500 */
+        .group-item-2 .group-number { background-color: #14b8a6; } /* teal-500 */
+        .group-item-3 .group-number { background-color: #ec4899; } /* pink-500 */
+        
+        /* 12. Стили для темного селекта (фильтра) */
+        select.glass-select {
+            background-color: rgba(255, 255, 255, 0.7);
+            color: #1e293b; /* slate-800 */
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        select.glass-select option {
+            background-color: #ffffff; /* Белый фон для опций */
+            color: #1e293b;
+        }
+
+    </style>
+</head>
+<body class="holographic-bg text-slate-800 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+
+        <!-- Контейнер для ошибки -->
+        <div id="errorContainer" class="hidden bg-red-500/80 border border-red-500 text-white px-4 py-3 rounded-xl shadow-lg my-6" role="alert">
+            <strong class="font-bold">Ошибка!</strong>
+            <span class="block sm:inline" id="errorMessage">Не удалось загрузить или обработать данные.</span>
+        </div>
+
+        <!-- Новый главный заголовок (АДАПТИВНЫЙ) -->
+        <header class="my-8">
+            <h1 class="text-3xl md:text-4xl font-semibold text-center text-slate-900 tracking-wide">Рейтинг учеников 7 потока<br>Онлайн Travel Эксперт</h1>
+        </header>
+
+        <!-- Сетка для ТОП-5 и ТОП-3 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 md:gap-8">
+            
+            <!-- ТОП-5 Учеников -->
+            <div id="podiumContainer" class="glass-container hidden mb-6 md:mb-0">
+                <h2 class="text-2xl font-semibold text-slate-900 mb-6 text-center">🏆 ТОП-5: ЛИДЕРЫ</h2>
+                
+                <div class="max-w-xl mx-auto space-y-3">
+                    
+                    <!-- 1-е место -->
+                    <div class="top5-item top5-item-1">
+                        <div class="top5-number">1</div>
+                        <div class="top5-info">
+                            <div class="top5-name" id="top1_name"></div>
+                            <div class="top5-score" id="top1_score"></div>
+                        </div>
+                    </div>
+
+                    <!-- 2-е место -->
+                    <div class="top5-item top5-item-2">
+                        <div class="top5-number">2</div>
+                        <div class="top5-info">
+                            <div class="top5-name" id="top2_name"></div>
+                            <div class="top5-score" id="top2_score"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3-е место -->
+                    <div class="top5-item top5-item-3">
+                        <div class="top5-number">3</div>
+                        <div class="top5-info">
+                            <div class="top5-name" id="top3_name"></div>
+                            <div class="top5-score" id="top3_score"></div>
+                        </div>
+                    </div>
+
+                    <!-- 4-е место -->
+                    <div class="top5-item top5-item-4">
+                        <div class="top5-number">4</div>
+                        <div class="top5-info">
+                            <div class="top5-name" id="top4_name"></div>
+                            <div class="top5-score" id="top4_score"></div>
+                        </div>
+                    </div>
+
+                    <!-- 5-е место -->
+                    <div class="top5-item top5-item-5">
+                        <div class="top5-number">5</div>
+                        <div class="top5-info">
+                            <div class="top5-name" id="top5_name"></div>
+                            <div class="top5-score" id="top5_score"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ТОП-3 Группы -->
+            <div id="groupPodiumContainer" class="glass-container hidden mb-6 md:mb-0">
+                <h2 class="text-2xl font-semibold text-slate-900 mb-6 text-center">🏆 ТОП-3 МИНИ-ГРУППЫ</h2>
+                
+                <div class="max-w-xl mx-auto space-y-3">
+                    
+                    <!-- 1-я группа -->
+                    <div class="group-item group-item-1">
+                        <div class="group-number">1</div>
+                        <div class="group-info">
+                            <div class="group-details">
+                                <span class="group-name" id="group1_name"></span>
+                                <span class="group-subtitle" id="group1_subtitle"></span>
+                            </div>
+                            <div class="group-score" id="group1_score"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 2-я группа -->
+                    <div class="group-item group-item-2">
+                        <div class="group-number">2</div>
+                        <div class="group-info">
+                             <div class="group-details">
+                                <span class="group-name" id="group2_name"></span>
+                                <span class="group-subtitle" id="group2_subtitle"></span>
+                            </div>
+                            <div class="group-score" id="group2_score"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 3-я группа -->
+                    <div class="group-item group-item-3">
+                        <div class="group-number">3</div>
+                        <div class="group-info">
+                             <div class="group-details">
+                                <span class="group-name" id="group3_name"></span>
+                                <span class="group-subtitle" id="group3_subtitle"></span>
+                            </div>
+                            <div class="group-score" id="group3_score"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+        </div> 
+
+        <!-- Фильтр -->
+        <div id="filterContainer" class="glass-container hidden my-8">
+            <label for="curatorFilter" class="block text-base font-medium text-slate-700 mb-2">
+                Фильтр по куратору:
+            </label>
+            <select id="curatorFilter" class="glass-select w-full p-3 rounded-lg shadow-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="all">Все кураторы</option>
+                <!-- Опции добавятся через JS -->
+            </select>
+        </div>
+
+        <!-- Общий график -->
+        <div class="glass-container mt-8">
+            <h2 class="text-2xl font-semibold text-slate-900 mb-6">Общий рейтинг учеников</h2>
+            <div id="chartContainer" class="relative">
+                <canvas id="ratingChart"></canvas>
+            </div>
+            <!-- Индикатор загрузки -->
+            <div id="loadingIndicator" class="text-center py-10">
+                <p class="text-slate-500">Загрузка данных...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- URL-АДРЕСА ---
+        // Ссылка на учеников "зашита" в код
+        const STUDENT_LIST_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSAashVJLFSd738Sr90vSTtpLDqti61mDXCbVhqQOHxYofLtEJZXo9OLUl3n71S8GgZFrOTjJ3aq9dj/pub?gid=0&single=true&output=csv";
+        
+        // URL для данных по группам (жестко задан)
+        const GROUP_LIST_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSAashVJLFSd738Sr90vSTtpLDqti61mDXCbVhqQOHxYofLtEJZXo9OLUl3n71S8GgZFrOTjJ3aq9dj/pub?gid=1165566169&single=true&output=csv";
+
+        // Устанавливаем шрифты по умолчанию для Chart.js (для светлого "стекла")
+        Chart.defaults.font.family = "'Inter', -apple-system, sans-serif";
+        Chart.defaults.color = '#1e293b'; // slate-800
+        Chart.defaults.font.weight = '500';
+
+        // --- КАРТА НАЗВАНИЙ ГРУПП ---
+        const groupNameMap = {
+            "Лена Шамрай": "Звездный вояж",
+            "Лена Князева": "Турагенты 007",
+            "Юля Клёнина": "Сестры по глобусу",
+            "Ира Корж": "ТурКоржики",
+            "Юля Тепцова": "7й приход Святой Ондатры",
+            "Таня Елизарьева": "ТурДвиж",
+            "Оля Кукишева": "TourБинки",
+            "Таня Потапова": "Иван-Царевич и лягушки-путешественницы"
+        };
+
+        // --- DOM ЭЛЕМЕНТЫ ---
+        const chartContainer = document.getElementById('chartContainer');
+        const ratingChart = document.getElementById('ratingChart');
+        const ctx = ratingChart.getContext('2d');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorContainer = document.getElementById('errorContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const filterContainer = document.getElementById('filterContainer');
+        const curatorFilter = document.getElementById('curatorFilter');
+        
+        // --- ЭЛЕМЕНТЫ ПЬЕДЕСТАЛА УЧЕНИКОВ ---
+        const podiumContainer = document.getElementById('podiumContainer');
+        const top1_name = document.getElementById('top1_name');
+        const top1_score = document.getElementById('top1_score');
+        const top2_name = document.getElementById('top2_name');
+        const top2_score = document.getElementById('top2_score');
+        const top3_name = document.getElementById('top3_name');
+        const top3_score = document.getElementById('top3_score');
+        const top4_name = document.getElementById('top4_name');
+        const top4_score = document.getElementById('top4_score');
+        const top5_name = document.getElementById('top5_name');
+        const top5_score = document.getElementById('top5_score');
+        
+        // --- ЭЛЕМЕНТЫ ПЬЕДЕСТАЛА ГРУПП ---
+        const groupPodiumContainer = document.getElementById('groupPodiumContainer');
+        const group1_name = document.getElementById('group1_name');
+        const group1_subtitle = document.getElementById('group1_subtitle');
+        const group1_score = document.getElementById('group1_score');
+        const group2_name = document.getElementById('group2_name');
+        const group2_subtitle = document.getElementById('group2_subtitle');
+        const group2_score = document.getElementById('group2_score');
+        const group3_name = document.getElementById('group3_name');
+        const group3_subtitle = document.getElementById('group3_subtitle');
+        // --- ИСПРАВЛЕННАЯ СТРОКА ---
+        const group3_score = document.getElementById('group3_score');
+        // --- --- --- ---
+
+        let myChart = null;
+        let allData = []; // Глобальная переменная для хранения ВСЕХ данных учеников
+
+        // Регистрируем плагин подписей данных
+        Chart.register(ChartDataLabels);
+
+        // Функция для отображения ошибки
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorContainer.classList.remove('hidden');
+            chartContainer.classList.add('hidden'); 
+            filterContainer.classList.add('hidden');
+            podiumContainer.classList.add('hidden');
+            groupPodiumContainer.classList.add('hidden'); // Скрываем и подиум групп
+        }
+
+        // Функция для скрытия ошибки
+        function hideError() {
+            errorContainer.classList.add('hidden');
+        }
+
+        /**
+         * Парсит CSV-данные учеников.
+         * Ожидает колонки: Имя/ФИО, Куратор, Баллы.
+         */
+        function parseCSV(csvText) {
+            const rows = csvText.split('\n');
+            if (rows.length < 2) throw new Error("CSV-файл учеников пуст.");
+
+            const headers = rows[0].split(',').map(h => 
+                h.trim().replace(/"/g, '').replace(/^\uFEFF/, '').toLowerCase()
+            );
+            
+            let nameIndex = headers.findIndex(h => h.includes('имя и фамилия') || h.includes('фио'));
+            let curatorIndex = headers.findIndex(h => h.includes('куратор'));
+            let ratingIndex = headers.findIndex(h => h.includes('баллы') || h.includes('общий балл') || h.includes('рейтинг') || (h.includes('балл') && !h.includes('за')));
+
+            if (nameIndex === -1) throw new Error(`Не удалось найти колонку с именем (ожидалось "Имя и Фамилия", "ФИО" и т.п.). Найденные заголовки: [${headers.join(', ')}]`);
+            if (curatorIndex === -1) throw new Error(`Не удалось найти колонку с куратором (ожидалось "Куратор"). Найденные заголовки: [${headers.join(', ')}]`);
+            if (ratingIndex === -1) {
+                ratingIndex = headers.findIndex(h => h.includes('балл'));
+                if (ratingIndex === -1) throw new Error(`Не удалось найти колонку с рейтингом (ожидалось "Баллы", "Общий балл" и т.п.). Найденные заголовки: [${headers.join(', ')}]`);
+            }
+
+            const data = [];
+            for (let i = 1; i < rows.length; i++) {
+                const rowValues = rows[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+                const row = rowValues.map(v => v.trim().replace(/"/g, ''));
+                
+                if (row.length > nameIndex && row.length > curatorIndex && row.length > ratingIndex) {
+                    const name = row[nameIndex];
+                    const curator = row[curatorIndex] || 'Без куратора';
+                    
+                    // Очистка строки с баллами
+                    const ratingString = row[ratingIndex]
+                        .replace(/\s/g, '')  // Удаляем все пробелы (напр., "1 200")
+                        .replace(',', '.');  // Меняем запятую на точку (напр., "100,5")
+
+                    const rating = parseFloat(ratingString);
+                    
+                    if (name && !isNaN(rating)) {
+                        data.push({ name, curator, rating });
+                    }
+                }
+            }
+
+            if (data.length === 0) throw new Error(`Колонки учеников найдены, но в них нет корректных данных.`);
+            
+            data.sort((a, b) => b.rating - a.rating);
+            return data;
+        }
+        
+        /**
+         * НОВЫЙ ПАРСЕР для данных по группам (из отдельного URL).
+         * Ожидает колонки: Куратор (название группы), Средний балл.
+         */
+        function parseGroupCSV(csvText) {
+            const rows = csvText.split('\n');
+            if (rows.length < 2) throw new Error("CSV-файл групп пуст.");
+
+            const headers = rows[0].split(',').map(h => 
+                h.trim().replace(/"/g, '').replace(/^\uFEFF/, '').toLowerCase()
+            );
+
+            // Ищем колонки для групп
+            let groupNameIndex = headers.findIndex(h => h.includes('куратор') || h.includes('группа') || h.includes('мини-группа'));
+            let groupRatingIndex = headers.findIndex(h => h.includes('балл') || h.includes('средний') || h.includes('рейтинг'));
+            
+            if (groupNameIndex === -1) throw new Error(`Не удалось найти колонку с именем группы (ожидалось "Куратор", "Группа"). Найденные заголовки: [${headers.join(', ')}]`);
+            if (groupRatingIndex === -1) throw new Error(`Не удалось найти колонку с рейтингом группы (ожидалось "Средний балл"). Найденные заголовки: [${headers.join(', ')}]`);
+
+            const groupData = [];
+            for (let i = 1; i < rows.length; i++) {
+                const rowValues = rows[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+                const row = rowValues.map(v => v.trim().replace(/"/g, ''));
+
+                if (row.length > groupNameIndex && row.length > groupRatingIndex) {
+                    const groupName = row[groupNameIndex];
+                    
+                    // Очистка строки с баллами
+                    const ratingString = row[groupRatingIndex]
+                        .replace(/\s/g, '')  // "1 200" -> "1200"
+                        .replace(',', '.');  // "100,5" -> "100.5"
+
+                    const groupRating = parseFloat(ratingString);
+                    
+                    if (groupName && !isNaN(groupRating)) {
+                        groupData.push({ groupName, groupRating });
+                    }
+                }
+            }
+            
+            if (groupData.length === 0) throw new Error(`Колонки групп найдены, но в них нет корректных данных.`);
+
+            // Сортируем группы по убыванию рейтинга
+            groupData.sort((a, b) => b.groupRating - a.groupRating);
+            return groupData;
+        }
+
+
+        // Заполняет фильтр кураторов (с названиями групп)
+        function populateFilter(data) {
+            curatorFilter.innerHTML = '<option value="all">Все кураторы</option>';
+            const curators = [...new Set(data.map(item => item.curator))];
+            curators.sort();
+            
+            // Ищем название группы в карте
+            const getGroupName = (curatorName) => groupNameMap[curatorName] || null;
+
+            curators.forEach(curator => {
+                if (curator) {
+                    const option = document.createElement('option');
+                    option.value = curator;
+                    
+                    // Добавляем название группы, если оно есть
+                    const groupName = getGroupName(curator);
+                    if (groupName) {
+                        option.textContent = `${curator} (${groupName})`;
+                    } else {
+                        option.textContent = curator;
+                    }
+                    
+                    curatorFilter.appendChild(option);
+                }
+            });
+            filterContainer.classList.remove('hidden');
+        }
+
+        // Вспомогательная функция для склонения слова "балл"
+        function getScoreWord(number) {
+            const absNum = Math.abs(parseFloat(number)); // Работаем с числами
+            
+            // Если число целое
+            if (absNum % 1 === 0) {
+                 const intLastDigit = absNum % 10;
+                 const intLastTwoDigits = absNum % 100;
+                 if (intLastTwoDigits >= 11 && intLastTwoDigits <= 19) return 'баллов';
+                 if (intLastDigit === 1) return 'балл';
+                 if (intLastDigit >= 2 && intLastDigit <= 4) return 'балла';
+                 return 'баллов';
+            }
+            
+            // Если число дробное (напр. 1.5, 100.2), всегда "балла"
+            return 'балла';
+        }
+
+        // Отрисовка ТОП-5 Учеников
+        function renderPodium(data) {
+            top1_name.innerHTML = ''; top1_score.textContent = '';
+            top2_name.innerHTML = ''; top2_score.textContent = '';
+            top3_name.innerHTML = ''; top3_score.textContent = '';
+            top4_name.innerHTML = ''; top4_score.textContent = '';
+            top5_name.innerHTML = ''; top5_score.textContent = '';
+
+            if (data.length > 0) {
+                top1_name.innerHTML = `${data[0].name} <span class="top5-medal">🥇</span>`;
+                top1_score.textContent = `${data[0].rating} ${getScoreWord(data[0].rating)}`;
+            }
+            if (data.length > 1) {
+                top2_name.innerHTML = `${data[1].name} <span class="top5-medal">🥈</span>`;
+                top2_score.textContent = `${data[1].rating} ${getScoreWord(data[1].rating)}`;
+            }
+            if (data.length > 2) {
+                top3_name.innerHTML = `${data[2].name} <span class="top5-medal">🥉</span>`;
+                top3_score.textContent = `${data[2].rating} ${getScoreWord(data[2].rating)}`;
+            }
+            if (data.length > 3) {
+                top4_name.innerHTML = `${data[3].name}`;
+                top4_score.textContent = `${data[3].rating} ${getScoreWord(data[3].rating)}`;
+            }
+            if (data.length > 4) {
+                top5_name.innerHTML = `${data[4].name}`;
+                top5_score.textContent = `${data[4].rating} ${getScoreWord(data[4].rating)}`;
+            }
+            podiumContainer.classList.remove('hidden');
+        }
+
+        // Отрисовка ТОП-3 Групп
+        function renderGroupPodium(groupData) {
+            // Очищаем все поля
+            group1_name.innerHTML = '';
+            group1_subtitle.textContent = '';
+            group1_score.textContent = '';
+            group2_name.innerHTML = '';
+            group2_subtitle.textContent = '';
+            group2_score.textContent = '';
+            group3_name.innerHTML = '';
+            group3_subtitle.textContent = '';
+            group3_score.textContent = '';
+            
+            // Ищем название группы в карте
+            const getGroupName = (curatorName) => groupNameMap[curatorName] || 'Название не найдено';
+
+            if (groupData.length > 0) {
+                const curatorName = groupData[0].groupName;
+                group1_name.innerHTML = `${curatorName} <span class="group-medal">🥇</span>`;
+                group1_subtitle.textContent = getGroupName(curatorName);
+                // НЕ округляем, просто выводим
+                group1_score.textContent = `${groupData[0].groupRating} ${getScoreWord(groupData[0].groupRating)}`;
+            }
+            if (groupData.length > 1) {
+                const curatorName = groupData[1].groupName;
+                group2_name.innerHTML = `${curatorName} <span class="group-medal">🥈</span>`;
+                group2_subtitle.textContent = getGroupName(curatorName);
+                group2_score.textContent = `${groupData[1].groupRating} ${getScoreWord(groupData[1].groupRating)}`;
+            }
+            if (groupData.length > 2) {
+                const curatorName = groupData[2].groupName;
+                group3_name.innerHTML = `${curatorName} <span class="group-medal">🥉</span>`;
+                group3_subtitle.textContent = getGroupName(curatorName);
+                group3_score.textContent = `${groupData[2].groupRating} ${getScoreWord(groupData[2].groupRating)}`;
+            }
+            groupPodiumContainer.classList.remove('hidden');
+        }
+
+
+        // Функция отрисовки графика
+        function renderChart(data) {
+            if (myChart) {
+                myChart.destroy();
+            }
+            chartContainer.classList.remove('hidden');
+
+            const labels = data.map(item => item.name);
+            const ratings = data.map(item => item.rating);
+
+            const dynamicHeight = Math.max(400, labels.length * 28 + 100);
+            chartContainer.style.height = `${dynamicHeight}px`;
+
+            // Возвращаем ЗЕЛЕНЫЙ ГРАДИЕНТ
+            const backgroundColors = data.map((_, index) => {
+                const percent = index / (data.length || 1);
+                const lightness = 40 + (35 * percent); // 40% (темно-зеленый) -> 75% (светло-зеленый)
+                return `hsl(130, 60%, ${lightness}%)`;
+            });
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Рейтинг',
+                        data: ratings,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(color => color.replace('60%', '50%')),
+                        borderWidth: 1,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Баллы: ${context.parsed.x}`;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'right',
+                            offset: 8,
+                            color: '#334155', // slate-700
+                            font: {
+                                weight: '600',
+                                size: 12,
+                            },
+                            formatter: (value) => value,
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: { 
+                                display: true, 
+                                text: 'Баллы',
+                                font: {
+                                    size: 14,
+                                    weight: '600'
+                                },
+                                color: '#475569' // slate-600
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)' // Легкая сетка
+                            },
+                            ticks: {
+                                color: '#475569' // slate-600
+                            }
+                        },
+                        y: { 
+                            ticks: { 
+                                autoSkip: false,
+                                color: '#1e293b' // slate-800 (имена учеников)
+                            },
+                            grid: {
+                                display: false // Убираем вертикальные (теперь) линии
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Фильтрует и перерисовывает
+        function filterAndRender() {
+            const selectedCurator = curatorFilter.value;
+            
+            let filteredData;
+            if (selectedCurator === 'all') {
+                filteredData = allData;
+            } else {
+                filteredData = allData.filter(item => item.curator === selectedCurator);
+            }
+
+            // Сортируем отфильтрованные данные (на всякий случай, хотя allData уже отсортированы)
+            filteredData.sort((a, b) => b.rating - a.rating);
+            
+            // Отрисовываем пьедестал учеников
+            renderPodium(filteredData);
+            
+            // Отрисовываем график учеников
+            renderChart(filteredData);
+        }
+
+        // Главная функция загрузки
+        async function loadData() {
+            // URL-адрес учеников теперь берется из константы
+            const studentUrl = STUDENT_LIST_URL;
+            // URL для данных по группам (жестко задан)
+            const groupUrl = GROUP_LIST_URL;
+            
+            if (!studentUrl) {
+                showError("URL учеников не вставлен в код (переменная STUDENT_LIST_URL). Пожалуйста, добавьте ссылку в код файла.");
+                loadingIndicator.classList.add('hidden'); // Прячем загрузчик
+                return;
+            }
+
+            // Индикатор загрузки остается видимым, ошибки скрыты
+            loadingIndicator.classList.remove('hidden');
+            chartContainer.classList.add('hidden');
+            podiumContainer.classList.add('hidden');
+            groupPodiumContainer.classList.add('hidden');
+            filterContainer.classList.add('hidden');
+            hideError();
+
+            try {
+                // 1. Создаем ОБА запроса
+                const studentPromise = fetch(`${studentUrl}&timestamp=${new Date().getTime()}`)
+                    .then(res => res.ok ? res.text() : Promise.reject(new Error(`Ошибка загрузки данных учеников: ${res.statusText}`)));
+                
+                const groupPromise = fetch(`${groupUrl}&timestamp=${new Date().getTime()}`)
+                    .then(res => res.ok ? res.text() : Promise.reject(new Error(`Ошибка загрузки данных групп: ${res.statusText}`)));
+
+                // 2. Ждем выполнения ОБОИХ запросов
+                const [studentCsvText, groupCsvText] = await Promise.all([studentPromise, groupPromise]);
+
+                // 3. Проверяем CSV учеников
+                if (studentCsvText.trim().toLowerCase().startsWith("<!doctype html")) {
+                    throw new Error("URL учеников вернул HTML. Убедитесь, что вы вставили правильную ссылку '...&output=csv' для рейтинга учеников.");
+                }
+                
+                // 4. Проверяем CSV групп
+                if (groupCsvText.trim().toLowerCase().startsWith("<!doctype html")) {
+                    throw new Error("Не удалось загрузить данные групп (получен HTML). Проверьте интернет или свяжитесь с разработчиком.");
+                }
+
+                // 5. Парсим данные учеников
+                allData = parseCSV(studentCsvText);
+                
+                // 6. Парсим данные групп
+                const groupData = parseGroupCSV(groupCsvText);
+
+                // 7. Отрисовываем подиум групп
+                renderGroupPodium(groupData); // Он не зависит от фильтра
+
+                // 8. Заполняем фильтр (на основе данных учеников)
+                populateFilter(allData);
+
+                // 9. Фильтруем и отрисовываем учеников (покажет "Всех")
+                filterAndRender();
+
+            } catch (error) {
+                console.error("Ошибка при загрузке или обработке данных:", error);
+                showError(error.message);
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        }
+
+        // Назначаем событие на изменение фильтра
+        curatorFilter.addEventListener('change', filterAndRender);
+        // ЗАПУСКАЕМ ЗАГРУЗКУ ПРИ ОТКРЫТИИ СТРАНИЦЫ
+        window.addEventListener('load', loadData);
+    </script>
+</body>
+</html>
